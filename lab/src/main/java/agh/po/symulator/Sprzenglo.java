@@ -1,4 +1,4 @@
-package lab.src.samochod;
+package agh.po.symulator;
 
 public class Sprzenglo {
     public boolean stanSprzengla = true;

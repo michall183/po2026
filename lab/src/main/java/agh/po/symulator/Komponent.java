@@ -1,6 +1,4 @@
-package lab.src.samochod;
-
-import javax.xml.transform.sax.SAXResult;
+package agh.po.symulator;
 
 public class Komponent {
     public String producent = "volvo";

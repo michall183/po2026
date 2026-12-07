@@ -1,4 +1,4 @@
-package agh.po.lab1;
+package src.main.java.agh.po.lab1;
 
 public class Hello {
     public static void main(String[] args) {

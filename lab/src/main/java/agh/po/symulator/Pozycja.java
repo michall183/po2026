@@ -1,4 +1,4 @@
-package lab.src.samochod;
+package agh.po.symulator;
 
 public class Pozycja {
     public double x = 0;

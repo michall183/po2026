@@ -1,4 +1,4 @@
-package lab.src.samochod;
+package agh.po.symulator;
 
 public class SkrzyniaBiegow {
     public int aktualnyBieg = 0;
