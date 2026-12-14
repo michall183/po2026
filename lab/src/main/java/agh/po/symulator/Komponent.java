@@ -1,9 +1,27 @@
 package agh.po.symulator;
 
+/**
+ * Klasa bazowa dla wszystkich komponentów samochodu.
+ */
 public class Komponent {
-    public String producent = "volvo";
-    public String model = "srebrne";
+    private String producent;
+    private String model;
 
-    public String getProducent(){return producent;};
-    public String getModel(){return model;};
+    public Komponent(String producent, String model) {
+        this.producent = producent;
+        this.model = model;
+    }
+
+    public String getProducent() {
+        return producent;
+    }
+
+    public String getModel() {
+        return model;
+    }
+
+    @Override
+    public String toString() {
+        return producent + " " + model;
+    }
 }
