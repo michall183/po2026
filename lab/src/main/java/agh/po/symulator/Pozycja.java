@@ -20,10 +20,17 @@ public class Pozycja {
         this.y += deltaY;
     }
 
-    /**
-     * Zwraca pozycję jako String[cite: 84].
-     */
+
     public String getPozycja() {
         return "Pozycja (x: " + x + ", y: " + y + ")";
+    }
+
+
+    public double getX() {
+        return x;
+    }
+
+    public double getY() {
+        return y;
     }
 }

@@ -83,4 +83,29 @@ public class Samochod {
                 "  - Sprzęgło: " + sprzeglo.toString() + "\n" +
                 "------------------------";
     }
+
+    public Silnik getSilnik() {
+        return silnik;
+    }
+
+    public SkrzyniaBiegow getSkrzynia() {
+        return skrzynia;
+    }
+
+    public Sprzeglo getSprzeglo() {
+        return sprzeglo;
+    }
+
+    public Pozycja getPozycja() {
+        return pozycja;
+    }
+
+    public boolean isStanWlaczenia() {
+        return stanWlaczenia;
+    }
+
+    @Override
+    public String toString() {
+        return "Samochód (" + silnik.getProducent() + " " + silnik.getModel() + ")";
+    }
 }
