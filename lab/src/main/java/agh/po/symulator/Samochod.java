@@ -1,108 +1,135 @@
 package agh.po.symulator;
 
-import agh.po.symulator.Silnik;
-import agh.po.symulator.SkrzyniaBiegow;
-import agh.po.symulator.Sprzeglo;
+import java.util.ArrayList;
+import java.util.List;
 
-/**
- * Główna klasa symulatora, agregująca wszystkie komponenty.
- */
-public class Samochod {
+public class Samochod extends Thread {
     private Silnik silnik;
     private SkrzyniaBiegow skrzynia;
     private Sprzeglo sprzeglo;
     private Pozycja pozycja;
-    private boolean stanWlaczenia; // Pole z diagramu UML
+    private boolean stanWlaczenia;
 
-    /**
-     * Konstruktor składający samochód z komponentów.
-     */
+    private volatile Pozycja cel;
+    private final List<SamochodListener> listeners = new ArrayList<>();
+
     public Samochod(Silnik silnik, SkrzyniaBiegow skrzynia, Sprzeglo sprzeglo, Pozycja pozycja) {
         this.silnik = silnik;
         this.skrzynia = skrzynia;
         this.sprzeglo = sprzeglo;
         this.pozycja = pozycja;
-        this.stanWlaczenia = false; // Samochód jest początkowo wyłączony
+        this.stanWlaczenia = false;
+
+        setDaemon(true);
+        start();
     }
 
-    /**
-     * Włącza samochód, wywołując metodę uruchom() silnika[cite: 90].
-     */
+    // --- Wzorzec Obserwator ---
+    public void addListener(SamochodListener l) {
+        if (!listeners.contains(l)) {
+            listeners.add(l);
+        }
+    }
+
+    public void removeListener(SamochodListener l) {
+        listeners.remove(l);
+    }
+
+    private void notifyListeners() {
+        for (SamochodListener l : new ArrayList<>(listeners)) {
+            l.update();
+        }
+    }
+
+    // --- Ruch w wątku ---
+    public void jedzDo(Pozycja nowyCel) {
+        this.cel = nowyCel;
+    }
+
+    @Override
+    public void run() {
+        double dt = 0.1;
+        while (true) {
+            Pozycja docelowa = cel;
+            double v = getPredkosc();
+            if (docelowa != null && !pozycja.rowna(docelowa) && v > 0) {
+                pozycja.przemiesc(dt, v, docelowa);
+                notifyListeners();
+            }
+            try {
+                Thread.sleep(100);
+            } catch (InterruptedException e) {
+                return;
+            }
+        }
+    }
+
+    // --- Metody sterujące (powiadamiają słuchaczy) ---
     public void wlacz() {
         if (!stanWlaczenia) {
             this.silnik.uruchom();
             this.stanWlaczenia = true;
-            System.out.println("Samochód włączony.");
-        } else {
-            System.out.println("Samochód już jest włączony.");
+            notifyListeners();
         }
     }
 
-    /**
-     * Wyłącza samochód, zatrzymuje silnik i zeruje bieg[cite: 91].
-     */
     public void wylacz() {
         if (stanWlaczenia) {
             this.silnik.zatrzymaj();
-            this.skrzynia.setAktualnyBieg(0); // Ustawienie biegu na neutralny
+            this.skrzynia.setAktualnyBieg(0);
             this.stanWlaczenia = false;
-            System.out.println("Samochód wyłączony.");
-        } else {
-            System.out.println("Samochód już jest wyłączony.");
+            notifyListeners();
         }
     }
 
-
-    public void zmienBieg(int bieg) {
-        if (!stanWlaczenia) {
-            System.out.println("Nie można zmienić biegu - silnik wyłączony.");
-            return;
+    public void zwiekszBieg() throws Exception {
+        if (!sprzeglo.isWcisniete()) {
+            throw new Exception("Nie można zmienić biegu bez wciśniętego sprzęgła!");
         }
+        skrzynia.zwiekszBieg();
+        notifyListeners();
+    }
 
+    public void zmniejszBieg() throws Exception {
+        if (!sprzeglo.isWcisniete()) {
+            throw new Exception("Nie można zmienić biegu bez wciśniętego sprzęgła!");
+        }
+        skrzynia.zmniejszBieg();
+        notifyListeners();
+    }
+
+    public void zwiekszObroty() {
+        silnik.zwiekszObroty();
+        notifyListeners();
+    }
+
+    public void zmniejszObroty() {
+        silnik.zmniejszObroty();
+        notifyListeners();
+    }
+
+    public void wcisnijSprzeglo() {
         sprzeglo.wcisnij();
-        if (bieg > skrzynia.getAktualnyBieg()) {
-            skrzynia.zwiekszBieg();
-        } else if (bieg < skrzynia.getAktualnyBieg()) {
-            skrzynia.zmniejszBieg();
-        }
+        notifyListeners();
+    }
 
+    public void zwolnijSprzeglo() {
         sprzeglo.zwolnij();
+        notifyListeners();
     }
 
-
-    public String getStan() {
-        return "--- STAN SAMOCHODU ---\n" +
-                "Silnik: " + (stanWlaczenia ? "WŁĄCZONY" : "WYŁĄCZONY") + "\n" +
-                "Obroty: " + silnik.getObroty() + " RPM\n" +
-                "Bieg: " + skrzynia.getAktualnyBieg() + "\n" +
-                "Sprzęgło: " + (sprzeglo.isWcisniete() ? "WCIŚNIĘTE" : "ZWOLNIONE") + "\n" +
-                "Pozycja: " + pozycja.getPozycja() + "\n" +
-                "Komponenty: \n" +
-                "  - Silnik: " + silnik.toString() + "\n" +
-                "  - Skrzynia: " + skrzynia.toString() + "\n" +
-                "  - Sprzęgło: " + sprzeglo.toString() + "\n" +
-                "------------------------";
+    public double getPredkosc() {
+        if (!stanWlaczenia || sprzeglo.isWcisniete() || skrzynia.getAktualnyBieg() == 0) {
+            return 0;
+        }
+        return (silnik.getObroty() / 100.0) * skrzynia.getAktualnyBieg() * 2.0;
     }
 
-    public Silnik getSilnik() {
-        return silnik;
-    }
-
-    public SkrzyniaBiegow getSkrzynia() {
-        return skrzynia;
-    }
-
-    public Sprzeglo getSprzeglo() {
-        return sprzeglo;
-    }
-
-    public Pozycja getPozycja() {
-        return pozycja;
-    }
-
-    public boolean isStanWlaczenia() {
-        return stanWlaczenia;
-    }
+    public Silnik getSilnik() { return silnik; }
+    public SkrzyniaBiegow getSkrzynia() { return skrzynia; }
+    public Sprzeglo getSprzeglo() { return sprzeglo; }
+    public Pozycja getPozycja() { return pozycja; }
+    public boolean isStanWlaczenia() { return stanWlaczenia; }
 
     @Override
     public String toString() {
